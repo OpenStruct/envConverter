@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$VERSION" = "$(cat VERSION)" ] || { echo "::error::tag $GITHUB_REF_NAME but VERSION says $(cat VERSION)"; exit 1; }
+          grep -q "^## $VERSION" CHANGELOG.md || { echo "::error::no CHANGELOG entry for $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Test
+        run: make test
+      - name: Build
+        run: make dmg windows
+      - name: Check the builds
+        run: |
+          bin=build/bin/envConverter.app/Contents/MacOS/envConverter
+          archs=$(lipo -archs "$bin"); echo "mac: $archs"
+          case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "::error::not universal"; exit 1;; esac
+          shown=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" build/bin/envConverter.app/Contents/Info.plist)
+          [ "$shown" = "$VERSION" ] || { echo "::error::app says $shown"; exit 1; }
+          "$bin" & pid=$!; sleep 8; kill -0 $pid || { echo "::error::mac app exited at launch"; exit 1; }; kill $pid
+          file build/bin/envConverter.exe | grep -q "x86-64"
+          file build/bin/envConverter-arm64.exe | grep -q "Aarch64"
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp build/bin/envConverter.dmg "dist/envConverter-mac.dmg"
+          for arch in x64 arm64; do
+            exe=build/bin/envConverter.exe; [ $arch = arm64 ] && exe=build/bin/envConverter-arm64.exe
+            d=$(mktemp -d); cp "$exe" "$d/envConverter.exe"; cp LICENSE "$d/"
+            (cd "$d" && zip -q -X "$GITHUB_WORKSPACE/dist/envConverter-windows-$arch.zip" envConverter.exe LICENSE)
+          done
+          (cd dist && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  windows-check:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - name: Windows app starts
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem envConverter-windows-x64.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath app
+          $p = Start-Process -FilePath .\app\envConverter.exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { Write-Error "the app exited at launch (code $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+
+  publish:
+    needs: [build, windows-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          cat >> notes.md <<NOTES
+
+          ## Install
+
+          **macOS** (11 or later, Apple silicon and Intel): download \`envConverter-mac.dmg\`, open it and drag envConverter to Applications. The app isn't notarized yet, so the first time, right-click it and choose **Open**, or allow it under System Settings → Privacy & Security → **Open Anyway**.
+
+          **Windows** (10 or 11): download the \`windows-x64\` zip (or \`windows-arm64\` for ARM PCs), unzip it and run \`envConverter.exe\`; nothing to install. The app isn't code-signed yet, so SmartScreen may say "Windows protected your PC": click **More info** → **Run anyway**.
+
+          Checksums are in \`SHA256SUMS.txt\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --title "envConverter $VERSION" --notes-file notes.md

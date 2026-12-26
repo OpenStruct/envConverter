@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>envConverter: environment variables between platforms</title>
+<meta name="description" content="Convert environment variables between .env, Azure, AWS ECS and Lambda, Kubernetes, Docker Compose, Cloud Run, GitHub Actions, Terraform, systemd and Heroku. Free desktop app for macOS and Windows. Nothing leaves your computer.">
+<link rel="icon" href="icon-256.png">
+<meta property="og:title" content="envConverter">
+<meta property="og:description" content="Paste env vars in one platform's format, get another's. macOS and Windows. Nothing leaves your computer.">
+<meta property="og:image" content="https://openstruct.github.io/envConverter/screenshot-dark.png">
+<style>
+  :root { color-scheme: dark; --bg:#121419; --panel:#1b1e25; --line:#2c313c; --text:#e8eaef; --dim:#9aa1b2; --accent:#f5b544; --ok:#4fd18b;
+    --sans: system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  nav { display: flex; align-items: center; gap: 10px; padding: 20px 0; font-weight: 650; }
+  nav img { width: 28px; height: 28px; }
+  nav .gh { margin-left: auto; color: var(--dim); text-decoration: none; font-weight: 500; font-size: 15px; }
+  nav .gh:hover { color: var(--text); }
+  header { text-align: center; padding: 48px 0 28px; }
+  header img.logo { width: 112px; height: 112px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; letter-spacing: -.02em; margin: 18px 0 14px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--dim); font-size: 19px; max-width: 680px; margin: 0 auto; }
+  .private { display: inline-flex; gap: 7px; align-items: center; color: var(--ok); font-size: 14.5px; margin-top: 18px; }
+  .dl { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 30px 0 10px; }
+  .btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 12px 20px; border-radius: 11px; text-decoration: none;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text); min-width: 200px; }
+  .btn b { font-size: 16px; } .btn span { font-size: 13px; color: var(--dim); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1408; } .btn.primary span { color: #5a3f0c; }
+  .btn:hover { filter: brightness(1.08); }
+  .small { color: var(--dim); font-size: 14px; text-align: center; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--panel); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; }
+  .shot { margin: 40px auto 0; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgb(0 0 0 / .5); width: 100%; display: block; }
+  section { padding: 64px 0 8px; }
+  h2 { font-size: 28px; letter-spacing: -.01em; margin: 0 0 8px; }
+  .sub { color: var(--dim); margin: 0 0 26px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 6px; font-size: 16.5px; } .card p { margin: 0; color: var(--dim); font-size: 14.5px; }
+  .formats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .formats span { font-family: var(--mono); font-size: 13.5px; padding: 6px 11px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; } details p { color: var(--dim); margin: 10px 0 2px; }
+  footer { color: var(--dim); font-size: 14px; padding: 60px 0 40px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><img src="icon-256.png" alt="">envConverter<a class="gh" href="https://github.com/OpenStruct/envConverter">GitHub</a></nav>
+
+  <header>
+    <img class="logo" src="icon-256.png" alt="envConverter icon">
+    <h1>Environment variables,<br><em>from any platform to any other</em></h1>
+    <p class="lede">Paste a <code>.env</code> file, Azure App Settings, an ECS task definition or a Kubernetes env block. envConverter works out what it is and writes it in the format you need.</p>
+    <div class="private">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 6 5.5 7 3.2-1 5.5-3.7 5.5-7v-4L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7L10.6 6.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Your secrets never leave your computer
+    </div>
+    <div class="dl">
+      <a class="btn primary" href="https://github.com/OpenStruct/envConverter/releases/latest/download/envConverter-mac.dmg"><b>Download for Mac</b><span>macOS 11+ · Apple silicon &amp; Intel</span></a>
+      <a class="btn primary" href="https://github.com/OpenStruct/envConverter/releases/latest/download/envConverter-windows-x64.zip"><b>Download for Windows</b><span>Windows 10 &amp; 11 · x64</span></a>
+      <a class="btn" href="app/"><b>Use it in the browser</b><span>Same app, nothing to install</span></a>
+    </div>
+    <p class="small">Windows on ARM: <a href="https://github.com/OpenStruct/envConverter/releases/latest/download/envConverter-windows-arm64.zip">ARM64 zip</a> · Homebrew: <code>brew install --cask openstruct/tap/envconverter</code> · Free and open source (MIT)</p>
+    <img class="shot" src="screenshot-dark.png" alt="envConverter turning Azure App Settings into a Kubernetes env block" width="1180" height="760">
+  </header>
+
+  <section>
+    <h2>15 formats, both directions</h2>
+    <p class="sub">Each one reads and writes. It detects what you paste, and you can always pick it yourself.</p>
+    <div class="formats">
+      <span>.env</span><span>export KEY=…</span><span>JSON</span><span>Azure App Service</span><span>az webapp appsettings</span>
+      <span>AWS ECS</span><span>AWS Lambda</span><span>Kubernetes env</span><span>ConfigMap</span><span>Docker Compose</span>
+      <span>Cloud Run / gcloud</span><span>GitHub Actions</span><span>Terraform</span><span>systemd</span><span>Heroku</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Made for the move between platforms</h2>
+    <p class="sub">The small jobs that otherwise mean a careful half hour of copying and quoting.</p>
+    <div class="grid">
+      <div class="card"><h3>Quoting done right</h3><p>Spaces, quotes, <code>$</code>, commas and newlines are escaped the way each target expects, including gcloud's custom separators.</p></div>
+      <div class="card"><h3>Tells you what's lost</h3><p>If the target can't hold something, such as Azure slot settings or a multi-line value on a command line, it says so.</p></div>
+      <div class="card"><h3>Leave keys out</h3><p>Untick variables before you share, with values masked until you choose to see them.</p></div>
+      <div class="card"><h3>Templates in one click</h3><p>Write the same keys with empty values: a ready <code>.env.example</code> with no secrets in it.</p></div>
+      <div class="card"><h3>Native and small</h3><p>A 10 MB app that uses the system's own web view. Open, Save and drag-and-drop work like any other app.</p></div>
+      <div class="card"><h3>Offline, always</h3><p>No account, no telemetry, no network access. Saved files are readable only by you.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>Does anything I paste get sent anywhere?</summary><p>No. Conversion is JavaScript running inside the app window (or this page, for the browser version). There are no network requests, and the app doesn't store what you paste; it only remembers which output format you last used.</p></details>
+    <details><summary>macOS says it can't check the app for malicious software.</summary><p>The app isn't notarized by Apple yet. The first time, right-click envConverter in Applications and choose <b>Open</b>, or go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.</p></details>
+    <details><summary>Windows says "Windows protected your PC".</summary><p>The app isn't code-signed yet, so SmartScreen warns about it. Click <b>More info</b> → <b>Run anyway</b>. Each release lists SHA-256 checksums if you'd like to verify the download.</p></details>
+    <details><summary>Does it need anything installed on Windows?</summary><p>It uses Microsoft Edge WebView2, which comes with Windows 10 and 11. Just unzip and run <code>envConverter.exe</code>.</p></details>
+  </section>
+
+  <footer>envConverter is free and open source under the MIT License · <a href="https://github.com/OpenStruct/envConverter">Source on GitHub</a> · by OpenStruct</footer>
+</div>
+</body>
+</html>

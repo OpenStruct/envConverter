@@ -1,0 +1,5 @@
+build/bin/
+build/windows/winres.gen.json
+rsrc_windows_*.syso
+dist/
+.DS_Store
